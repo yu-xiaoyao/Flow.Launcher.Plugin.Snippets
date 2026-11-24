@@ -331,6 +331,18 @@ namespace Flow.Launcher.Plugin.Snippets
                     },
                 });
 
+                menus.Add(new Result
+                {
+                    Title = _context.API.GetTranslation("snippets_plugin_copy_name"),
+                    SubTitle = string.Format(sm.Name),
+                    IcoPath = IconPath,
+                    Action = _ =>
+                    {
+                        _copyToClipboard(sm.Name);
+                        return true;
+                    },
+                });
+
                 // open manage panel
                 menus.Add(_buildManageResult());
                 // open Add Snippet Dialog

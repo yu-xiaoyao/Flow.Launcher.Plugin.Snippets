@@ -105,5 +105,6 @@
     <system:String x:Key="snippets_plugin_section_variables">Dynamic Variables</system:String>
     <system:String x:Key="snippets_plugin_send_ctrl_v_method">Simulate Ctrl+V Method</system:String>
     <system:String x:Key="snippets_plugin_danger_hint">Danger zone:</system:String>
+    <system:String x:Key="snippets_plugin_copy_name">Copy Name</system:String>
 
 </ResourceDictionary>
