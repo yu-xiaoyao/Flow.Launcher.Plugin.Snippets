@@ -74,8 +74,15 @@ public static class MarkdownImportService
                 {
                     foreach (var child in Directory.EnumerateDirectories(directory))
                     {
-                        if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) == 0)
-                            pending.Push(child);
+                        try
+                        {
+                            if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) == 0)
+                                pending.Push(child);
+                        }
+                        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                        {
+                            traversalIssues.Add(new MarkdownImportIssue { SourcePath = child, Reason = error.Message });
+                        }
                     }
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
