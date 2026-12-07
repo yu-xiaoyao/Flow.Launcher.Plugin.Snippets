@@ -35,6 +35,9 @@ public sealed class MarkdownImportWriteResult
 
 public static class MarkdownImportService
 {
+    private static readonly Encoding StrictUtf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false,
+        throwOnInvalidBytes: true);
+
     public static MarkdownImportReadResult Read(string sourcePath)
     {
         if (string.IsNullOrWhiteSpace(sourcePath))
@@ -70,7 +73,10 @@ public static class MarkdownImportService
                 try
                 {
                     foreach (var child in Directory.EnumerateDirectories(directory))
-                        pending.Push(child);
+                    {
+                        if ((File.GetAttributes(child) & FileAttributes.ReparsePoint) == 0)
+                            pending.Push(child);
+                    }
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException)
                 {
@@ -95,7 +101,7 @@ public static class MarkdownImportService
         {
             try
             {
-                var body = StripFrontmatter(File.ReadAllText(path, Encoding.UTF8));
+                var body = StripFrontmatter(File.ReadAllText(path, StrictUtf8));
                 if (string.IsNullOrWhiteSpace(body))
                 {
                     result.EmptyCount++;

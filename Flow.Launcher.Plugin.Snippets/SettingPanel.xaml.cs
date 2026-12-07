@@ -199,7 +199,7 @@ public partial class SettingPanel : UserControl
             ImportMarkdown(dialog.SelectedPath);
     }
 
-    private void ImportMarkdown(string sourcePath)
+    private async void ImportMarkdown(string sourcePath)
     {
         var folderName = _settings.MarkdownDestinationFolder?.Trim();
         if (string.IsNullOrWhiteSpace(folderName))
@@ -211,10 +211,10 @@ public partial class SettingPanel : UserControl
 
         try
         {
-            var read = MarkdownImportService.Read(sourcePath);
+            var read = await Task.Run(() => MarkdownImportService.Read(sourcePath));
             var write = read.Items.Count == 0
                 ? new MarkdownImportWriteResult()
-                : _snippetManage.ImportMarkdown(read.Items, folderName);
+                : await Task.Run(() => _snippetManage.ImportMarkdown(read.Items, folderName));
             var summary = string.Format(
                 _context.API.GetTranslation("snippets_plugin_markdown_import_summary"),
                 write.ImportedCount, write.SkippedCount + read.DuplicateCount, read.EmptyCount, read.Issues.Count);

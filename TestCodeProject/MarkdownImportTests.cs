@@ -32,6 +32,12 @@ internal static class MarkdownImportTests
             if (bad.Issues.Count != 1 || bad.Items.Count != 0)
                 return Fail("malformed frontmatter reporting");
 
+            var invalid = Path.Combine(root, "invalid.md");
+            File.WriteAllBytes(invalid, new byte[] { 0xFF, 0xFE, 0xFD });
+            var invalidResult = MarkdownImportService.Read(invalid);
+            if (invalidResult.Issues.Count != 1 || invalidResult.Items.Count != 0)
+                return Fail("invalid UTF-8 reporting");
+
             Console.WriteLine("Markdown import tests passed");
             return true;
         }

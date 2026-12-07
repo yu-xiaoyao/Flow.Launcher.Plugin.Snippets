@@ -62,6 +62,8 @@ Here, “configuration” means the destination-folder field in the Snippets set
 
 The file name without `.md` becomes the Snippet name. A YAML frontmatter block is removed only when it is at the beginning of the file; later `---` separators remain in the body. Existing names in the destination folder and duplicate names in the same batch are skipped case-insensitively. Source files are not changed, and imported Snippets are independent copies with no live synchronization.
 
+Unreadable files, invalid UTF-8, malformed frontmatter, empty files, and inaccessible directories are reported in the import summary while valid files continue. Reparse-point directories are skipped to avoid recursive links.
+
 ### Copy & Paste
 
 #### Copy Method
