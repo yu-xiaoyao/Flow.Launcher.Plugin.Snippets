@@ -455,6 +455,60 @@ public class MsSqliteSnippetManage : SnippetManage
         return _addSnippet(connection, sm) > 0;
     }
 
+    public MarkdownImportWriteResult ImportMarkdown(IReadOnlyList<MarkdownImportItem> items, string folderName)
+    {
+        if (string.IsNullOrWhiteSpace(folderName))
+            throw new ArgumentException("A destination folder name is required.", nameof(folderName));
+
+        using var connection = OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        try
+        {
+            var folder = _getFolder(connection, folderName, transaction);
+            if (folder == null)
+            {
+                folder = CreateFolderModel(folderName);
+                _addFolder(connection, folder, transaction);
+            }
+
+            var existing = new HashSet<string>(
+                _listSnippetNames(connection, folder.Id, transaction),
+                StringComparer.OrdinalIgnoreCase);
+            var imported = 0;
+            var skipped = 0;
+            foreach (var item in items)
+            {
+                if (!existing.Add(item.Name))
+                {
+                    skipped++;
+                    continue;
+                }
+
+                var now = DateTimeUtil.TrimMilliseconds(DateTime.Now);
+                var model = new SnippetModel
+                {
+                    Id = IdHelper.NewId(),
+                    Name = item.Name,
+                    Value = item.Value,
+                    OrderNum = IdHelper.NewId(),
+                    CreateTime = now,
+                    UpdateTime = now,
+                    FolderId = folder.Id,
+                };
+                _addSnippet(connection, model, transaction);
+                imported++;
+            }
+
+            transaction.Commit();
+            return new MarkdownImportWriteResult { ImportedCount = imported, SkippedCount = skipped };
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
+
     private int _addSnippet(SqliteConnection connection, SnippetModel sm,
         [CanBeNull] SqliteTransaction transaction = null)
     {
@@ -606,10 +660,10 @@ public class MsSqliteSnippetManage : SnippetManage
         return _getFolder(connection, name);
     }
 
-    private FolderModel _getFolder(SqliteConnection connection, string name)
+    private FolderModel _getFolder(SqliteConnection connection, string name, SqliteTransaction transaction = null)
     {
         const string sql = $"{FolderQueryAllSql} where name = @name";
-        using var command = new SqliteCommand(sql, connection);
+        using var command = new SqliteCommand(sql, connection, transaction);
         command.Parameters.AddWithValue("@name", name);
         using var reader = command.ExecuteReader();
 
@@ -657,6 +711,30 @@ public class MsSqliteSnippetManage : SnippetManage
         command.Parameters.AddWithValue("@create_time", fm.CreateTime);
         command.Parameters.AddWithValue("@update_time", fm.UpdateTime);
         return command.ExecuteNonQuery() > 0;
+    }
+
+    private int _addFolder(SqliteConnection connection, FolderModel fm, SqliteTransaction transaction)
+    {
+        const string sql =
+            $"insert into {TABLE_NAME_FOLDER} (id, name, order_num, create_time, update_time) values (@id, @name, @order_num, @create_time, @update_time)";
+        using var command = new SqliteCommand(sql, connection, transaction);
+        command.Parameters.AddWithValue("@id", fm.Id);
+        command.Parameters.AddWithValue("@name", fm.Name);
+        command.Parameters.AddWithValue("@order_num", fm.OrderNum);
+        command.Parameters.AddWithValue("@create_time", fm.CreateTime);
+        command.Parameters.AddWithValue("@update_time", fm.UpdateTime);
+        return command.ExecuteNonQuery();
+    }
+
+    private IEnumerable<string> _listSnippetNames(SqliteConnection connection, long folderId,
+        SqliteTransaction transaction)
+    {
+        using var command = new SqliteCommand(
+            $"select name from {TABLE_NAME} where folder_id = @folder_id", connection, transaction);
+        command.Parameters.AddWithValue("@folder_id", folderId);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            yield return reader.GetString(0);
     }
 
     public bool RemoveFolder(string name)

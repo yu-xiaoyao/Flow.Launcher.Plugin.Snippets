@@ -5,6 +5,7 @@ namespace Flow.Launcher.Plugin.Snippets;
 
 public class Settings : BaseModel
 {
+    public string MarkdownDestinationFolder { get; set; } = "";
     /// <summary>
     /// remove in next version
     /// </summary>

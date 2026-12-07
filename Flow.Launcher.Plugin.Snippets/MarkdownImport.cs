@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace Flow.Launcher.Plugin.Snippets;
+
+public sealed class MarkdownImportItem
+{
+    public string Name { get; init; }
+    public string Value { get; init; }
+    public string SourcePath { get; init; }
+}
+
+public sealed class MarkdownImportIssue
+{
+    public string SourcePath { get; init; }
+    public string Reason { get; init; }
+}
+
+public sealed class MarkdownImportReadResult
+{
+    public List<MarkdownImportItem> Items { get; } = new();
+    public List<MarkdownImportIssue> Issues { get; } = new();
+    public int EmptyCount { get; set; }
+    public int DuplicateCount { get; set; }
+}
+
+public sealed class MarkdownImportWriteResult
+{
+    public int ImportedCount { get; init; }
+    public int SkippedCount { get; init; }
+}
+
+public static class MarkdownImportService
+{
+    public static MarkdownImportReadResult Read(string sourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath))
+            throw new ArgumentException("A Markdown file or directory is required.", nameof(sourcePath));
+
+        var path = Path.GetFullPath(sourcePath);
+        if (File.Exists(path))
+        {
+            if (!string.Equals(Path.GetExtension(path), ".md", StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("The selected file must have a .md extension.", nameof(sourcePath));
+            return ReadFiles(new[] { path });
+        }
+
+        if (Directory.Exists(path))
+            return ReadFiles(Directory.EnumerateFiles(path, "*.md", SearchOption.AllDirectories));
+
+        throw new FileNotFoundException("The selected Markdown file or directory does not exist.", path);
+    }
+
+    internal static MarkdownImportReadResult ReadFiles(IEnumerable<string> paths)
+    {
+        var result = new MarkdownImportReadResult();
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var path in paths.OrderBy(item => item, StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var body = StripFrontmatter(File.ReadAllText(path, Encoding.UTF8));
+                if (string.IsNullOrWhiteSpace(body))
+                {
+                    result.EmptyCount++;
+                    continue;
+                }
+
+                var name = Path.GetFileNameWithoutExtension(path);
+                if (!names.Add(name))
+                {
+                    result.DuplicateCount++;
+                    continue;
+                }
+
+                result.Items.Add(new MarkdownImportItem
+                {
+                    Name = name,
+                    Value = body,
+                    SourcePath = path,
+                });
+            }
+            catch (MalformedFrontmatterException error)
+            {
+                result.Issues.Add(new MarkdownImportIssue { SourcePath = path, Reason = error.Message });
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or DecoderFallbackException)
+            {
+                result.Issues.Add(new MarkdownImportIssue { SourcePath = path, Reason = error.Message });
+            }
+        }
+
+        return result;
+    }
+
+    internal static string StripFrontmatter(string markdown)
+    {
+        var text = markdown.TrimStart('\ufeff');
+        if (!text.StartsWith("---", StringComparison.Ordinal))
+            return text.Trim();
+
+        using var reader = new StringReader(text);
+        var first = reader.ReadLine();
+        if (!string.Equals(first?.Trim(), "---", StringComparison.Ordinal))
+            return text.Trim();
+
+        string line;
+        while ((line = reader.ReadLine()) != null)
+        {
+            if (line.Trim() is "---" or "...")
+            {
+                var body = new List<string>();
+                while ((line = reader.ReadLine()) != null)
+                    body.Add(line);
+                return string.Join(Environment.NewLine, body).Trim();
+            }
+        }
+
+        throw new MalformedFrontmatterException("YAML frontmatter is not closed.");
+    }
+
+    private sealed class MalformedFrontmatterException : Exception
+    {
+        public MalformedFrontmatterException(string message) : base(message) { }
+    }
+}

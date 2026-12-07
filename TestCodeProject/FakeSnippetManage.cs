@@ -137,6 +137,9 @@ namespace TestCodeProject
 
         public bool Add(SnippetModel sm) => throw new NotSupportedException();
 
+        public MarkdownImportWriteResult ImportMarkdown(IReadOnlyList<MarkdownImportItem> items, string folderName)
+            => throw new NotSupportedException();
+
         public bool RemoveSnippetById(long id) => throw new NotSupportedException();
 
         public bool UpdateSnippetById(long id, string name = null, string value = null, string syntax = null,

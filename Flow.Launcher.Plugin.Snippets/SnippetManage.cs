@@ -32,6 +32,8 @@ public interface SnippetManage
 
     bool Add(SnippetModel sm);
 
+    MarkdownImportWriteResult ImportMarkdown(IReadOnlyList<MarkdownImportItem> items, string folderName);
+
     bool RemoveSnippetById(long id);
 
     // bool RemoveByKey(string key);

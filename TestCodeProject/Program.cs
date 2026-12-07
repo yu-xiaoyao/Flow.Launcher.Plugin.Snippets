@@ -15,6 +15,7 @@ namespace TestCodeProject
             ok &= FuzzTests.Run();
             ok &= SqliteLikeTests.Run();
             ok &= RealDbIntegrationTests.Run();
+            ok &= MarkdownImportTests.Run();
 
             Console.WriteLine();
             Console.WriteLine(ok ? "==== 结论: SPEC 全部通过 ====" : "==== 结论: 有 SPEC 用例失败 ====");

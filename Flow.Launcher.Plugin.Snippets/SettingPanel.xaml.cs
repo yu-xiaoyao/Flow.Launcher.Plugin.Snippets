@@ -5,9 +5,11 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Collections.Generic;
 using Flow.Launcher.Plugin.Snippets.Sqlite;
 using Flow.Launcher.Plugin.Snippets.Util;
 using Microsoft.Win32;
+using Forms = System.Windows.Forms;
 
 namespace Flow.Launcher.Plugin.Snippets;
 
@@ -23,6 +25,7 @@ public partial class SettingPanel : UserControl
         _settings = settings;
         _snippetManage = snippetManage;
         InitializeComponent();
+        TbMarkdownDestinationFolder.Text = _settings.MarkdownDestinationFolder;
 
         // ComboBoxStorageMode.SelectedIndex = _settings.StorageType == StorageType.Sqlite ? 1 : 0;
         CheckBoxAutoPaste.IsChecked = _settings.AutoPasteEnabled;
@@ -163,6 +166,62 @@ public partial class SettingPanel : UserControl
                 _snippetManage.Add(sm.Name, sm.Value, folderId: sm.FolderId);
             }
         });
+    }
+
+    private void MarkdownDestinationFolder_OnTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_settings == null) return;
+        _settings.MarkdownDestinationFolder = TbMarkdownDestinationFolder.Text;
+        _context.API.SavePluginSettings();
+    }
+
+    private void ButtonImportMarkdownFile_OnClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Markdown file (*.md)|*.md",
+            Title = _context.API.GetTranslation("snippets_plugin_select_markdown_file"),
+            Multiselect = false,
+        };
+        if (dialog.ShowDialog() == true)
+            ImportMarkdown(dialog.FileName);
+    }
+
+    private void ButtonImportMarkdownDirectory_OnClick(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new Forms.FolderBrowserDialog
+        {
+            Description = _context.API.GetTranslation("snippets_plugin_select_markdown_directory"),
+            UseDescriptionForTitle = true,
+        };
+        if (dialog.ShowDialog() == Forms.DialogResult.OK)
+            ImportMarkdown(dialog.SelectedPath);
+    }
+
+    private void ImportMarkdown(string sourcePath)
+    {
+        var folderName = _settings.MarkdownDestinationFolder?.Trim();
+        if (string.IsNullOrWhiteSpace(folderName))
+        {
+            _context.API.ShowMsgError(_context.API.GetTranslation("snippets_plugin_error"),
+                _context.API.GetTranslation("snippets_plugin_markdown_destination_required"));
+            return;
+        }
+
+        try
+        {
+            var read = MarkdownImportService.Read(sourcePath);
+            var write = _snippetManage.ImportMarkdown(read.Items, folderName);
+            var summary = string.Format(
+                _context.API.GetTranslation("snippets_plugin_markdown_import_summary"),
+                write.ImportedCount, write.SkippedCount + read.DuplicateCount, read.EmptyCount, read.Issues.Count);
+            _context.API.ShowMsgBox(summary, _context.API.GetTranslation("snippets_plugin_markdown_import_title"),
+                icon: MessageBoxImage.Information);
+        }
+        catch (Exception error)
+        {
+            _context.API.ShowMsgError(_context.API.GetTranslation("snippets_plugin_error"), error.Message);
+        }
     }
 
     private void ButtonExport_OnClick(object sender, RoutedEventArgs e)

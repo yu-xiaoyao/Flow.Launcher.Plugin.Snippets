@@ -49,6 +49,19 @@ A snippets plugin for the [Flow launcher](https://github.com/Flow-Launcher/Flow.
 
 ## Settings Explain
 
+### Markdown Import
+
+The Snippets settings panel supports importing Markdown prompts into the native Snippets database.
+
+Here, “configuration” means the destination-folder field in the Snippets settings panel. This feature imports Markdown files or directories; it does not import JSON, plugin, or other configuration files.
+
+1. Open Flow Launcher settings and open the **Snippets** plugin settings.
+2. Enter a destination Snippets folder name. This field is required and has no implicit default.
+3. Use **Import Markdown file** to import one `.md` file, or **Import Markdown directory** to recursively import every `.md` file below a directory.
+4. Review the summary showing imported, skipped, empty, and failed files.
+
+The file name without `.md` becomes the Snippet name. A YAML frontmatter block is removed only when it is at the beginning of the file; later `---` separators remain in the body. Existing names in the destination folder and duplicate names in the same batch are skipped case-insensitively. Source files are not changed, and imported Snippets are independent copies with no live synchronization.
+
 ### Copy & Paste
 
 #### Copy Method
