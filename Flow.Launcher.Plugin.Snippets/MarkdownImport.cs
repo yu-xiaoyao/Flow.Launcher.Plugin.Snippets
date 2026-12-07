@@ -49,7 +49,39 @@ public static class MarkdownImportService
         }
 
         if (Directory.Exists(path))
-            return ReadFiles(Directory.EnumerateFiles(path, "*.md", SearchOption.AllDirectories));
+        {
+            var paths = new List<string>();
+            var traversalIssues = new List<MarkdownImportIssue>();
+            var pending = new Stack<string>();
+            pending.Push(path);
+            while (pending.Count > 0)
+            {
+                var directory = pending.Pop();
+                try
+                {
+                    paths.AddRange(Directory.EnumerateFiles(directory)
+                        .Where(file => string.Equals(Path.GetExtension(file), ".md", StringComparison.OrdinalIgnoreCase)));
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    traversalIssues.Add(new MarkdownImportIssue { SourcePath = directory, Reason = error.Message });
+                }
+
+                try
+                {
+                    foreach (var child in Directory.EnumerateDirectories(directory))
+                        pending.Push(child);
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    traversalIssues.Add(new MarkdownImportIssue { SourcePath = directory, Reason = error.Message });
+                }
+            }
+
+            var result = ReadFiles(paths);
+            result.Issues.InsertRange(0, traversalIssues);
+            return result;
+        }
 
         throw new FileNotFoundException("The selected Markdown file or directory does not exist.", path);
     }
@@ -100,9 +132,6 @@ public static class MarkdownImportService
     internal static string StripFrontmatter(string markdown)
     {
         var text = markdown.TrimStart('\ufeff');
-        if (!text.StartsWith("---", StringComparison.Ordinal))
-            return text.Trim();
-
         using var reader = new StringReader(text);
         var first = reader.ReadLine();
         if (!string.Equals(first?.Trim(), "---", StringComparison.Ordinal))

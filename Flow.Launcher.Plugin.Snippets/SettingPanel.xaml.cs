@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
@@ -211,10 +212,17 @@ public partial class SettingPanel : UserControl
         try
         {
             var read = MarkdownImportService.Read(sourcePath);
-            var write = _snippetManage.ImportMarkdown(read.Items, folderName);
+            var write = read.Items.Count == 0
+                ? new MarkdownImportWriteResult()
+                : _snippetManage.ImportMarkdown(read.Items, folderName);
             var summary = string.Format(
                 _context.API.GetTranslation("snippets_plugin_markdown_import_summary"),
                 write.ImportedCount, write.SkippedCount + read.DuplicateCount, read.EmptyCount, read.Issues.Count);
+            if (read.Issues.Count > 0)
+            {
+                summary += Environment.NewLine + Environment.NewLine + string.Join(Environment.NewLine,
+                    read.Issues.Select(issue => $"{issue.SourcePath}: {issue.Reason}"));
+            }
             _context.API.ShowMsgBox(summary, _context.API.GetTranslation("snippets_plugin_markdown_import_title"),
                 icon: MessageBoxImage.Information);
         }
