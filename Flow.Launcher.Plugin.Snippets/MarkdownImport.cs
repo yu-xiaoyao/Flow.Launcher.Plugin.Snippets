@@ -108,7 +108,8 @@ public static class MarkdownImportService
         {
             try
             {
-                var body = StripFrontmatter(File.ReadAllText(path, StrictUtf8));
+                var markdown = StrictUtf8.GetString(File.ReadAllBytes(path));
+                var body = StripFrontmatter(markdown);
                 if (string.IsNullOrWhiteSpace(body))
                 {
                     result.EmptyCount++;

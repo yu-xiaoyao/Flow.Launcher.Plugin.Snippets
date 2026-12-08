@@ -457,22 +457,23 @@ public class MsSqliteSnippetManage : SnippetManage
 
     public MarkdownImportWriteResult ImportMarkdown(IReadOnlyList<MarkdownImportItem> items, string folderName)
     {
-        if (string.IsNullOrWhiteSpace(folderName))
-            throw new ArgumentException("A destination folder name is required.", nameof(folderName));
-
         using var connection = OpenConnection();
         using var transaction = connection.BeginTransaction();
         try
         {
-            var folder = _getFolder(connection, folderName, transaction);
-            if (folder == null)
+            FolderModel folder = null;
+            if (!string.IsNullOrEmpty(folderName))
             {
-                folder = CreateFolderModel(folderName);
-                _addFolder(connection, folder, transaction);
+                folder = _getFolder(connection, folderName, transaction);
+                if (folder == null)
+                {
+                    folder = CreateFolderModel(folderName);
+                    _addFolder(connection, folder, transaction);
+                }
             }
 
             var existing = new HashSet<string>(
-                _listSnippetNames(connection, folder.Id, transaction),
+                _listSnippetNames(connection, folder?.Id, transaction),
                 StringComparer.OrdinalIgnoreCase);
             var imported = 0;
             var skipped = 0;
@@ -493,7 +494,7 @@ public class MsSqliteSnippetManage : SnippetManage
                     OrderNum = IdHelper.NewId(),
                     CreateTime = now,
                     UpdateTime = now,
-                    FolderId = folder.Id,
+                    FolderId = folder?.Id,
                 };
                 _addSnippet(connection, model, transaction);
                 imported++;
@@ -726,12 +727,14 @@ public class MsSqliteSnippetManage : SnippetManage
         return command.ExecuteNonQuery();
     }
 
-    private IEnumerable<string> _listSnippetNames(SqliteConnection connection, long folderId,
+    private IEnumerable<string> _listSnippetNames(SqliteConnection connection, long? folderId,
         SqliteTransaction transaction)
     {
+        var condition = folderId.HasValue ? "folder_id = @folder_id" : "folder_id IS NULL";
         using var command = new SqliteCommand(
-            $"select name from {TABLE_NAME} where folder_id = @folder_id", connection, transaction);
-        command.Parameters.AddWithValue("@folder_id", folderId);
+            $"select name from {TABLE_NAME} where {condition}", connection, transaction);
+        if (folderId.HasValue)
+            command.Parameters.AddWithValue("@folder_id", folderId.Value);
         using var reader = command.ExecuteReader();
         while (reader.Read())
             yield return reader.GetString(0);

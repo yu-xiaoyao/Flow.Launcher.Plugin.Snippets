@@ -16,9 +16,17 @@ namespace Flow.Launcher.Plugin.Snippets;
 
 public partial class SettingPanel : UserControl
 {
+    private sealed class MarkdownDestinationOption
+    {
+        public string DisplayName { get; init; }
+        public string FolderName { get; init; }
+    }
+
     private PluginInitContext _context;
     private Settings _settings;
     private SnippetManage _snippetManage;
+    private string _markdownSourcePath;
+    private bool _markdownImportInProgress;
 
     public SettingPanel(PluginInitContext context, Settings settings, SnippetManage snippetManage)
     {
@@ -26,7 +34,6 @@ public partial class SettingPanel : UserControl
         _settings = settings;
         _snippetManage = snippetManage;
         InitializeComponent();
-        TbMarkdownDestinationFolder.Text = _settings.MarkdownDestinationFolder;
 
         // ComboBoxStorageMode.SelectedIndex = _settings.StorageType == StorageType.Sqlite ? 1 : 0;
         CheckBoxAutoPaste.IsChecked = _settings.AutoPasteEnabled;
@@ -169,13 +176,6 @@ public partial class SettingPanel : UserControl
         });
     }
 
-    private void MarkdownDestinationFolder_OnTextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (_settings == null) return;
-        _settings.MarkdownDestinationFolder = TbMarkdownDestinationFolder.Text;
-        _context.API.SavePluginSettings();
-    }
-
     private void ButtonImportMarkdownFile_OnClick(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
@@ -185,7 +185,7 @@ public partial class SettingPanel : UserControl
             Multiselect = false,
         };
         if (dialog.ShowDialog() == true)
-            ImportMarkdown(dialog.FileName);
+            SelectMarkdownSource(dialog.FileName, isDirectory: false);
     }
 
     private void ButtonImportMarkdownDirectory_OnClick(object sender, RoutedEventArgs e)
@@ -196,18 +196,79 @@ public partial class SettingPanel : UserControl
             UseDescriptionForTitle = true,
         };
         if (dialog.ShowDialog() == Forms.DialogResult.OK)
-            ImportMarkdown(dialog.SelectedPath);
+            SelectMarkdownSource(dialog.SelectedPath, isDirectory: true);
     }
 
-    private async void ImportMarkdown(string sourcePath)
+    private void SelectMarkdownSource(string sourcePath, bool isDirectory)
     {
-        var folderName = _settings.MarkdownDestinationFolder?.Trim();
-        if (string.IsNullOrWhiteSpace(folderName))
+        _markdownSourcePath = sourcePath;
+        TbMarkdownSourcePath.Text = sourcePath;
+
+        var options = new List<MarkdownDestinationOption>
         {
-            _context.API.ShowMsgError(_context.API.GetTranslation("snippets_plugin_error"),
-                _context.API.GetTranslation("snippets_plugin_markdown_destination_required"));
-            return;
+            new()
+            {
+                DisplayName = _context.API.GetTranslation("snippets_plugin_markdown_destination_unfiled"),
+                FolderName = null,
+            },
+        };
+
+        var folders = _snippetManage.ListFolders();
+        foreach (var folder in folders)
+        {
+            if (options.Any(option => string.Equals(option.FolderName, folder.Name,
+                    StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            options.Add(new MarkdownDestinationOption { DisplayName = folder.Name, FolderName = folder.Name });
         }
+
+        var defaultFolderName = isDirectory ? GetDirectoryName(sourcePath) : null;
+        var defaultOption = options.FirstOrDefault(option => string.Equals(option.FolderName, defaultFolderName,
+            StringComparison.OrdinalIgnoreCase));
+        if (defaultFolderName != null && defaultOption == null)
+        {
+            defaultOption = new MarkdownDestinationOption
+            {
+                DisplayName = defaultFolderName,
+                FolderName = defaultFolderName,
+            };
+            options.Insert(1, defaultOption);
+        }
+
+        CbMarkdownDestinationFolder.ItemsSource = options;
+        CbMarkdownDestinationFolder.SelectedItem = defaultOption ?? options[0];
+        MarkdownImportOptionsPanel.Visibility = Visibility.Visible;
+    }
+
+    private static string GetDirectoryName(string directoryPath)
+    {
+        var normalizedPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directoryPath));
+        var name = Path.GetFileName(normalizedPath);
+        return string.IsNullOrWhiteSpace(name) ? null : name;
+    }
+
+    private async void ButtonStartMarkdownImport_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_markdownImportInProgress || string.IsNullOrWhiteSpace(_markdownSourcePath) ||
+            CbMarkdownDestinationFolder.SelectedItem is not MarkdownDestinationOption destination)
+            return;
+
+        _markdownImportInProgress = true;
+        ButtonStartMarkdownImport.IsEnabled = false;
+        try
+        {
+            await ImportMarkdown(_markdownSourcePath, destination.FolderName);
+        }
+        finally
+        {
+            _markdownImportInProgress = false;
+            ButtonStartMarkdownImport.IsEnabled = true;
+        }
+    }
+
+    private async Task ImportMarkdown(string sourcePath, string folderName)
+    {
 
         try
         {
