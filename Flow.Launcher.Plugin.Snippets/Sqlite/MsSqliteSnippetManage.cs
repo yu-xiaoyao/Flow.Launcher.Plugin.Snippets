@@ -360,7 +360,7 @@ public class MsSqliteSnippetManage : SnippetManage
     }
 
     public List<SnippetModel> ListRecent(string name = null, string value = null, string folderName = null,
-        int limit = 20)
+        int limit = 20, bool favoritesFirst = false)
     {
         var sql = $"{QueryAllSql} where 1=1";
 
@@ -373,7 +373,9 @@ public class MsSqliteSnippetManage : SnippetManage
         if (!string.IsNullOrEmpty(folderName))
             sql += $" and {LikeCondition("f.name", "@folder_name")}";
 
-        sql += $" order by s.update_time desc limit {limit}";
+        sql += favoritesFirst
+            ? $" order by s.favorites desc, s.update_time desc limit {limit}"
+            : $" order by s.update_time desc limit {limit}";
 
         InnerLogger.Logger.Debug($"ListRecent: {sql}");
 

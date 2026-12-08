@@ -23,7 +23,7 @@ public interface SnippetManage
         long? folderId = null, [CanBeNull] string folderName = null, int limit = -1);
 
     List<SnippetModel> ListRecent([CanBeNull] string name = null, [CanBeNull] string value = null,
-        [CanBeNull] string folderName = null, int limit = 20);
+        [CanBeNull] string folderName = null, int limit = 20, bool favoritesFirst = false);
 
     List<SnippetModel> ListNoFolder([CanBeNull] string name = null, [CanBeNull] string value = null);
 

@@ -67,16 +67,48 @@ namespace Flow.Launcher.Plugin.Snippets
         {
             if (string.IsNullOrEmpty(query.Search))
             {
-                var allSnips = _snippetManage.ListRecent();
-                var recentResults = new List<Result>();
+                var atEnd = _settings.AlwaysShowQuickActions && _settings.QuickActionsAtEnd;
+                var allSnips = _snippetManage.ListRecent(favoritesFirst: atEnd);
+                var recentResults = allSnips.Select(sm =>
+                {
+                    var result = _modelToResult(query, sm);
+                    if (atEnd)
+                    {
+                        result.Score = sm.Faviorites != 0 ? 100 : 0;
+                        result.AddSelectedCount = false;
+                    }
+                    return result;
+                }).ToList();
+
                 if (allSnips.Count == 0 || _settings.AlwaysShowQuickActions)
                 {
-                    recentResults.Add(_buildManageResult(query));
-                    recentResults.Add(_buildAddDialogResult(query));
+                    var actions = new[] { _buildManageResult(query), _buildAddDialogResult(query) };
+                    foreach (var action in actions)
+                    {
+                        // Flow Launcher sorts by score and normally adds selection history.
+                        action.Score = atEnd ? -1000 : 1000;
+                        action.AddSelectedCount = false;
+                    }
+                    if (atEnd) recentResults.AddRange(actions);
+                    else recentResults.InsertRange(0, actions);
                 }
-
-                recentResults.AddRange(allSnips.Select(sm => _modelToResult(query, sm)));
                 return recentResults;
+            }
+
+            // Exact command aliases work regardless of initial-list visibility or placement.
+            // Keep matching snippets, including snippets actually named "add" or "manage".
+            var command = query.Search.Trim();
+            if (string.Equals(command, "add", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(command, "manage", StringComparison.OrdinalIgnoreCase))
+            {
+                var action = string.Equals(command, "add", StringComparison.OrdinalIgnoreCase)
+                    ? _buildAddDialogResult(query) : _buildManageResult(query);
+                action.Score = 1000;
+                action.AddSelectedCount = false;
+                var matches = _snippetManage.List(name: command)
+                    .Select(sm => _modelToResult(query, sm)).ToList();
+                matches.Insert(0, action);
+                return matches;
             }
 
             var mode = _settings.SearchFolderMode;
@@ -266,7 +298,7 @@ namespace Flow.Launcher.Plugin.Snippets
             {
                 Title = _context.API.GetTranslation("snippets_plugin_manage_snippets"),
                 IcoPath = IconPath,
-                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} {query.Search}",
+                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} manage",
                 Action = _ =>
                 {
                     SettingWindow.Show(_context, _snippetManage);
@@ -281,7 +313,7 @@ namespace Flow.Launcher.Plugin.Snippets
             {
                 Title = _context.API.GetTranslation("snippets_plugin_add"),
                 IcoPath = IconPath,
-                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} {query.Search}",
+                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} add",
                 Action = _ =>
                 {
                     var w = new SnippetEditWindows(_context, _snippetManage)

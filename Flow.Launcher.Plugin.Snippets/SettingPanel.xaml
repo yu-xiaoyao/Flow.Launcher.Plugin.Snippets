@@ -205,6 +205,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,4" Style="{StaticResource SettingLabelStyle}"
@@ -229,6 +230,11 @@
                           Name="CbAlwaysShowQuickActions"
                           Content="{DynamicResource snippets_plugin_always_show_quick_actions}"
                           Checked="AlwaysShowQuickActions_OnChanged" Unchecked="AlwaysShowQuickActions_OnChanged" />
+
+                <CheckBox Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="2" Margin="24,4,0,4"
+                          Name="CbQuickActionsAtEnd"
+                          Content="{DynamicResource snippets_plugin_quick_actions_at_end}"
+                          Checked="QuickActionsAtEnd_OnChanged" Unchecked="QuickActionsAtEnd_OnChanged" />
             </Grid>
         </StackPanel>
         

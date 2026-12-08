@@ -92,6 +92,7 @@
     <system:String x:Key="snippets_plugin_result_folder">Result Show Folder Name</system:String>
     <system:String x:Key="snippets_plugin_result_folder_icon">Result Show Folder Icon</system:String>
     <system:String x:Key="snippets_plugin_always_show_quick_actions">Always show Manage and Add Snippet in the initial list</system:String>
+    <system:String x:Key="snippets_plugin_quick_actions_at_end">Show quick actions at the end (favorites first)</system:String>
     <system:String x:Key="snippets_plugin_search_folder_mode_0">Disable Folder Filter(:f)</system:String>
     <system:String x:Key="snippets_plugin_search_folder_mode_1">Auto Folder Filter(:f)</system:String>
     <system:String x:Key="snippets_plugin_search_folder_mode_2">First Folder Filter(:f)</system:String>

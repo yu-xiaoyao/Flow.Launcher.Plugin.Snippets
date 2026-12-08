@@ -45,6 +45,8 @@ public partial class SettingPanel : UserControl
         CbSearchFolderMode.SelectedIndex = (int)_settings.SearchFolderMode;
 
         CbAlwaysShowQuickActions.IsChecked = _settings.AlwaysShowQuickActions;
+        CbQuickActionsAtEnd.IsChecked = _settings.QuickActionsAtEnd;
+        CbQuickActionsAtEnd.IsEnabled = _settings.AlwaysShowQuickActions;
         CbDisplayFolder.IsChecked = _settings.DisplayFolder;
         if (_settings.DisplayFolder)
         {
@@ -208,8 +210,18 @@ public partial class SettingPanel : UserControl
     {
         if (sender is not CheckBox checkBox) return;
         var enabled = checkBox.IsChecked == true;
+        CbQuickActionsAtEnd.IsEnabled = enabled;
         if (_settings.AlwaysShowQuickActions == enabled) return;
         _settings.AlwaysShowQuickActions = enabled;
+        _context.API.SavePluginSettings();
+    }
+
+    private void QuickActionsAtEnd_OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox) return;
+        var enabled = checkBox.IsChecked == true;
+        if (_settings.QuickActionsAtEnd == enabled) return;
+        _settings.QuickActionsAtEnd = enabled;
         _context.API.SavePluginSettings();
     }
 

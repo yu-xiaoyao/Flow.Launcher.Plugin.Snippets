@@ -11,11 +11,12 @@ internal static class QuickActionVisibilityTests
     {
         try
         {
-            Check(!new Settings().AlwaysShowQuickActions, "default off");
-            Check(!JsonSerializer.Deserialize<Settings>("{}").AlwaysShowQuickActions, "legacy settings remain off");
+            Check(!new Settings().AlwaysShowQuickActions && !new Settings().QuickActionsAtEnd, "defaults off");
+            var legacy = JsonSerializer.Deserialize<Settings>("{}");
+            Check(!legacy.AlwaysShowQuickActions && !legacy.QuickActionsAtEnd, "legacy settings remain off");
             var persisted = JsonSerializer.Deserialize<Settings>(
-                JsonSerializer.Serialize(new Settings { AlwaysShowQuickActions = true }));
-            Check(persisted.AlwaysShowQuickActions, "enabled setting round-trip");
+                JsonSerializer.Serialize(new Settings { AlwaysShowQuickActions = true, QuickActionsAtEnd = true }));
+            Check(persisted.AlwaysShowQuickActions && persisted.QuickActionsAtEnd, "enabled settings round-trip");
 
             foreach (var mode in Enum.GetValues<SearchFolderMode>())
             {
@@ -26,6 +27,7 @@ internal static class QuickActionVisibilityTests
                 Check(harness.Query("sp").SequenceEqual(QuickActions), "empty library, enabled, no duplicate");
 
                 store.AddSnippet("alpha", value: "first");
+                store.Snippets.Single(s => s.Name == "alpha").Faviorites = 1;
                 store.AddSnippet("beta", value: "second");
                 harness.Settings.AlwaysShowQuickActions = false;
                 var recent = harness.Query("sp");
@@ -44,8 +46,36 @@ internal static class QuickActionVisibilityTests
                 Check(harness.Query("sp new value").SequenceEqual(suggestion), "creation suggestions unchanged");
                 Check(harness.Query("sp :f").SequenceEqual(folderSearch), "folder query unchanged");
 
+                Check(enabled.Take(2).All(r => !r.AddSelectedCount && r.Score > 0),
+                    "top quick actions have explicit host priority");
+                Check(enabled[0].AutoCompleteText == "sp manage" && enabled[1].AutoCompleteText == "sp add",
+                    "quick action autocomplete aliases");
+
+                harness.Settings.QuickActionsAtEnd = true;
+                var atEnd = harness.QueryFull("sp");
+                Check(atEnd.Select(r => r.Title).SequenceEqual(new[] { "alpha", "beta" }.Concat(QuickActions)),
+                    "favorites first, actions last");
+                Check(atEnd[0].Score > atEnd[1].Score && atEnd[1].Score > atEnd[2].Score &&
+                    atEnd.All(r => !r.AddSelectedCount), "host ranking respects favorites and bottom placement");
+                Check(harness.Query("sp alpha").SequenceEqual(search), "bottom placement leaves search unchanged");
+
+                foreach (var always in new[] { false, true })
+                {
+                    harness.Settings.AlwaysShowQuickActions = always;
+                    foreach (var bottom in new[] { false, true })
+                    {
+                        harness.Settings.QuickActionsAtEnd = bottom;
+                        Check(harness.Query("sp add").SequenceEqual(new[] { QuickActions[1] }), "add alias");
+                        Check(harness.Query("sp MANAGE").SequenceEqual(new[] { QuickActions[0] }), "manage alias case-insensitive");
+                    }
+                }
+
                 harness.Settings.AlwaysShowQuickActions = false;
                 Check(harness.Query("sp").SequenceEqual(recent), "turning off restores original behavior");
+                store.AddSnippet("add");
+                store.AddSnippet("manage");
+                Check(harness.Query("sp add").SequenceEqual(new[] { QuickActions[1], "add" }), "add name collision");
+                Check(harness.Query("sp manage").SequenceEqual(new[] { QuickActions[0], "manage" }), "manage name collision");
             }
 
             Console.WriteLine("Quick action visibility regressions passed.");

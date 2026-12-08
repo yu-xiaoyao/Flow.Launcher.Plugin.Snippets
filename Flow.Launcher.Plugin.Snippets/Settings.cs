@@ -59,6 +59,7 @@ public class Settings : BaseModel
     public bool DisplayFolder { get; set; } = true;
     public bool DisplayFolderIcon { get; set; } = true;
     public bool AlwaysShowQuickActions { get; set; } = false;
+    public bool QuickActionsAtEnd { get; set; } = false;
 
     /// <summary>
     /// search folder mode
