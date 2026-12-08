@@ -97,6 +97,18 @@ public class AutoPasteHelper
     private struct INPUTUNION
     {
         [FieldOffset(0)] public KEYBDINPUT ki;
+        [FieldOffset(0)] public MOUSEINPUT mi;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MOUSEINPUT
+    {
+        public int dx;
+        public int dy;
+        public uint mouseData;
+        public uint dwFlags;
+        public uint time;
+        public UIntPtr dwExtraInfo;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -232,10 +244,12 @@ public class AutoPasteHelper
             Thread.Sleep(delayMs);
         try
         {
-            TrySendInputCtrlV();
+            if (!TrySendInputCtrlV())
+                InnerLogger.Logger.Warn("SendInput did not inject all Ctrl+V events.");
         }
-        catch (Exception _)
+        catch (Exception ex)
         {
+            InnerLogger.Logger.Error("Native auto-paste failed", ex);
         }
     }
 

@@ -204,6 +204,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <TextBlock Grid.Row="0" Grid.Column="0" Margin="0,4" Style="{StaticResource SettingLabelStyle}"
@@ -223,6 +224,11 @@
                 <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,4"
                           Name="CbDisplayFolderIcon" Content="{DynamicResource snippets_plugin_result_folder_icon}"
                           Checked="DisplayFolderIcon_Checked" Unchecked="DisplayFolderIcon_Unchecked" />
+
+                <CheckBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,4"
+                          Name="CbAlwaysShowQuickActions"
+                          Content="{DynamicResource snippets_plugin_always_show_quick_actions}"
+                          Checked="AlwaysShowQuickActions_OnChanged" Unchecked="AlwaysShowQuickActions_OnChanged" />
             </Grid>
         </StackPanel>
         
