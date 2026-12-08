@@ -22,9 +22,18 @@ internal static class QuickActionVisibilityTests
             {
                 var store = new FakeSnippetManage();
                 var harness = new SnippetsHarness(store, new Settings { SearchFolderMode = mode });
-                Check(harness.Query("sp").SequenceEqual(QuickActions), "empty library, disabled");
-                harness.Settings.AlwaysShowQuickActions = true;
-                Check(harness.Query("sp").SequenceEqual(QuickActions), "empty library, enabled, no duplicate");
+                foreach (var always in new[] { false, true })
+                {
+                    harness.Settings.AlwaysShowQuickActions = always;
+                    foreach (var bottom in new[] { false, true })
+                    {
+                        harness.Settings.QuickActionsAtEnd = bottom;
+                        Check(harness.Query("sp").SequenceEqual(QuickActions), "empty library, no duplicate");
+                        Check(harness.Query("sp add").SequenceEqual(new[] { QuickActions[1] }), "empty library add alias");
+                        Check(harness.Query("sp MANAGE").SequenceEqual(new[] { QuickActions[0] }), "empty library manage alias");
+                    }
+                }
+                harness.Settings.QuickActionsAtEnd = false;
 
                 store.AddSnippet("alpha", value: "first");
                 store.Snippets.Single(s => s.Name == "alpha").Faviorites = 1;
@@ -65,8 +74,10 @@ internal static class QuickActionVisibilityTests
                     foreach (var bottom in new[] { false, true })
                     {
                         harness.Settings.QuickActionsAtEnd = bottom;
-                        Check(harness.Query("sp add").SequenceEqual(new[] { QuickActions[1] }), "add alias");
-                        Check(harness.Query("sp MANAGE").SequenceEqual(new[] { QuickActions[0] }), "manage alias case-insensitive");
+                        Check(harness.Query("sp add").SequenceEqual(always ? new[] { QuickActions[1] } : Array.Empty<string>()),
+                            "populated library add follows visibility");
+                        Check(harness.Query("sp MANAGE").SequenceEqual(always ? new[] { QuickActions[0] } : Array.Empty<string>()),
+                            "populated library manage follows visibility, case-insensitive");
                     }
                 }
 
@@ -74,8 +85,23 @@ internal static class QuickActionVisibilityTests
                 Check(harness.Query("sp").SequenceEqual(recent), "turning off restores original behavior");
                 store.AddSnippet("add");
                 store.AddSnippet("manage");
-                Check(harness.Query("sp add").SequenceEqual(new[] { QuickActions[1], "add" }), "add name collision");
-                Check(harness.Query("sp manage").SequenceEqual(new[] { QuickActions[0], "manage" }), "manage name collision");
+                foreach (var always in new[] { false, true })
+                {
+                    harness.Settings.AlwaysShowQuickActions = always;
+                    foreach (var bottom in new[] { false, true })
+                    {
+                        harness.Settings.QuickActionsAtEnd = bottom;
+                        Check(harness.Query("sp add").SequenceEqual(always ? new[] { QuickActions[1], "add" } : new[] { "add" }),
+                            "add name collision preserves matching snippet");
+                        Check(harness.Query("sp manage").SequenceEqual(always ? new[] { QuickActions[0], "manage" } : new[] { "manage" }),
+                            "manage name collision preserves matching snippet");
+                    }
+                }
+                harness.Settings.AlwaysShowQuickActions = false;
+                store.Snippets.Clear();
+                Check(harness.Query("sp").SequenceEqual(QuickActions), "actions return after last snippet removed");
+                Check(harness.Query("sp add").SequenceEqual(new[] { QuickActions[1] }), "add returns after last snippet removed");
+                Check(harness.Query("sp manage").SequenceEqual(new[] { QuickActions[0] }), "manage returns after last snippet removed");
             }
 
             Console.WriteLine("Quick action visibility regressions passed.");

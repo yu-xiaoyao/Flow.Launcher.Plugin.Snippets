@@ -74,7 +74,7 @@ Existing installations switch to the recommended native backend once after upgra
 
 - **Always show Manage and Add Snippet in the initial list** (off by default): keep both quick actions visible in the initial `sp` list, even when snippets already exist. With it disabled, they appear in the initial list only when the library is empty.
 - **Show quick actions at the end (favorites first)** (off by default): when always-show is enabled, put favorite snippets first, then other recent snippets, then Manage and Add. Turn it off to place the actions at the top.
-- Type `sp add` or `sp manage` to open the corresponding action from search, regardless of either setting. Snippets with matching names remain searchable; other text and folder searches are unchanged.
+- Type `sp add` or `sp manage` to open the corresponding action from search when the library is empty or always-show is enabled. With a populated library and always-show disabled, these queries behave like ordinary snippet searches. The placement setting does not affect command availability; matching snippets and other text and folder searches are preserved.
 
 **Demo Data**
 

@@ -95,11 +95,12 @@ namespace Flow.Launcher.Plugin.Snippets
                 return recentResults;
             }
 
-            // Exact command aliases work regardless of initial-list visibility or placement.
+            // Command aliases follow the same visibility rule as the initial list.
             // Keep matching snippets, including snippets actually named "add" or "manage".
             var command = query.Search.Trim();
-            if (string.Equals(command, "add", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(command, "manage", StringComparison.OrdinalIgnoreCase))
+            if ((string.Equals(command, "add", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(command, "manage", StringComparison.OrdinalIgnoreCase)) &&
+                (_settings.AlwaysShowQuickActions || _snippetManage.ListRecent(limit: 1).Count == 0))
             {
                 var action = string.Equals(command, "add", StringComparison.OrdinalIgnoreCase)
                     ? _buildAddDialogResult(query) : _buildManageResult(query);
