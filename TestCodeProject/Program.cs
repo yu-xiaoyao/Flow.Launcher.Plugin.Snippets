@@ -8,10 +8,12 @@ namespace TestCodeProject
             SnippetsHarness.SetLogger();
             QueryFactory.DumpApi();
 
-            var ok = FolderQueryParserTests.Run();
+            var ok = ClipboardRegressionTests.Run();
+            ok &= FolderQueryParserTests.Run();
             ok &= FolderSearchModeTests.Run();
             ok &= FolderParamPositionTests.Run();
             ok &= AddSnippetSuggestionTests.Run();
+            ok &= QuickActionVisibilityTests.Run();
             ok &= FuzzTests.Run();
             ok &= SqliteLikeTests.Run();
             ok &= RealDbIntegrationTests.Run();

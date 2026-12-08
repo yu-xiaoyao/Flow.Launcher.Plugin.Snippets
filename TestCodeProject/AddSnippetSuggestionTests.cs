@@ -38,6 +38,7 @@ namespace TestCodeProject
         private const string Manage = "snippets_plugin_manage_snippets";
         private const string Edit = "snippets_plugin_edit_snippet";
         private const string Delete = "snippets_plugin_delete_snippet";
+        private const string CopyName = "snippets_plugin_copy_name";
 
         // ---- 点击策略 ----
         private const string ClickNone = "none";
@@ -315,7 +316,7 @@ namespace TestCodeProject
             var menus = harness.Plugin.LoadContextMenus(snippet);
 
             var titles = menus.Select(m => m.Title).ToArray();
-            var expected = new[] { Edit, Delete, Manage, Add };
+            var expected = new[] { Edit, Delete, CopyName, Manage, Add };
             var ok = titles.SequenceEqual(expected);
 
             Console.WriteLine($"  [{(ok ? "OK" : "XX")}] 菜单: [{string.Join(", ", titles)}]");

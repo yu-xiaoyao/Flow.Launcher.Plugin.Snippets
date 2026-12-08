@@ -53,9 +53,10 @@ A snippets plugin for the [Flow launcher](https://github.com/Flow-Launcher/Flow.
 
 #### Copy Method
 
-- `0. Flow Launcher API` : use Flow Launcher Plugin `PluginInitContext.API.CopyToClipboard`
-- `1. Dotnet API` : use .net `System.Windows.Clipboard.SetText()`
-- `2. Win32 Native API` : use `kernel32.dll` and `user32.dll` method Copy Text to Clipboard
+- `2. Win32 Native API (recommended)`: reliable Unicode copy using a real clipboard owner and bounded retries when another application holds the clipboard.
+- `0. Flow Launcher API` and `1. Dotnet API`: optional compatibility backends.
+
+Existing installations switch to the recommended native backend once after upgrading to a version containing this fix; subsequent manual selections are preserved. If copying fails, the plugin reports the error and does not auto-paste stale clipboard contents on the native or .NET backend.
 
 #### Enable Auto Paste
 
@@ -70,6 +71,10 @@ A snippets plugin for the [Flow launcher](https://github.com/Flow-Launcher/Flow.
 - Auto Paste Delay(Mills): `50`
 
 ### Search & Display
+
+- **Always show Manage and Add Snippet in the initial list** (off by default): keep both quick actions visible in the initial `sp` list, even when snippets already exist. With it disabled, they appear in the initial list only when the library is empty.
+- **Show quick actions at the end (favorites first)** (off by default): when always-show is enabled, put favorite snippets first, then other recent snippets, then Manage and Add. Turn it off to place the actions at the top.
+- Type `sp add` or `sp manage` to open the corresponding action from search when the library is empty or always-show is enabled. With a populated library and always-show disabled, these queries behave like ordinary snippet searches. The placement setting does not affect command availability; matching snippets and other text and folder searches are preserved.
 
 **Demo Data**
 

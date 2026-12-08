@@ -30,6 +30,8 @@ namespace Flow.Launcher.Plugin.Snippets
         {
             _context = context;
             _settings = _context.API.LoadSettingJsonStorage<Settings>();
+            if (_settings.MigrateClipboardBackend())
+                _context.API.SavePluginSettings();
 
             // add VisibilityChanged Event
             _context.API.VisibilityChanged += VisibilityChangedEventHandler;
@@ -65,22 +67,49 @@ namespace Flow.Launcher.Plugin.Snippets
         {
             if (string.IsNullOrEmpty(query.Search))
             {
-                // search text is empty, ListRecent 
-
-                // return _snippetManage.List().Select(sm => _modelToResult(query, sm)).ToList();
-                var allSnips = _snippetManage.ListRecent();
-                if (allSnips.Count == 0)
+                var atEnd = _settings.AlwaysShowQuickActions && _settings.QuickActionsAtEnd;
+                var allSnips = _snippetManage.ListRecent(favoritesFirst: atEnd);
+                var recentResults = allSnips.Select(sm =>
                 {
-                    // show open setting and add dialog
-                    return new List<Result>
+                    var result = _modelToResult(query, sm);
+                    if (atEnd)
                     {
-                        _buildManageResult(query),
-                        _buildAddDialogResult(query),
-                    };
-                }
+                        result.Score = sm.Faviorites != 0 ? 100 : 0;
+                        result.AddSelectedCount = false;
+                    }
+                    return result;
+                }).ToList();
 
-                // has data
-                return allSnips.Select(sm => _modelToResult(query, sm)).ToList();
+                if (allSnips.Count == 0 || _settings.AlwaysShowQuickActions)
+                {
+                    var actions = new[] { _buildManageResult(query), _buildAddDialogResult(query) };
+                    foreach (var action in actions)
+                    {
+                        // Flow Launcher sorts by score and normally adds selection history.
+                        action.Score = atEnd ? -1000 : 1000;
+                        action.AddSelectedCount = false;
+                    }
+                    if (atEnd) recentResults.AddRange(actions);
+                    else recentResults.InsertRange(0, actions);
+                }
+                return recentResults;
+            }
+
+            // Command aliases follow the same visibility rule as the initial list.
+            // Keep matching snippets, including snippets actually named "add" or "manage".
+            var command = query.Search.Trim();
+            if ((string.Equals(command, "add", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(command, "manage", StringComparison.OrdinalIgnoreCase)) &&
+                (_settings.AlwaysShowQuickActions || _snippetManage.ListRecent(limit: 1).Count == 0))
+            {
+                var action = string.Equals(command, "add", StringComparison.OrdinalIgnoreCase)
+                    ? _buildAddDialogResult(query) : _buildManageResult(query);
+                action.Score = 1000;
+                action.AddSelectedCount = false;
+                var matches = _snippetManage.List(name: command)
+                    .Select(sm => _modelToResult(query, sm)).ToList();
+                matches.Insert(0, action);
+                return matches;
             }
 
             var mode = _settings.SearchFolderMode;
@@ -188,45 +217,54 @@ namespace Flow.Launcher.Plugin.Snippets
                             expandedValue = VariableExpander.Expand(value);
                         }
 
-                        _copyToClipboard(expandedValue);
+                        return _copyToClipboard(expandedValue);
                     }
                     catch (Exception ex)
                     {
-                        InnerLogger.Logger.Error("Snippets Action", ex);
+                        return _reportCopyFailure(ex);
                     }
-
-                    return true;
                 }
             };
         }
 
-        private void _copyToClipboard(string text)
+        private bool _copyToClipboard(string text)
         {
-            switch (_settings.CopyMethod)
+            try
             {
-                case (int)ClipboardUtils.CopyMethod.Flow:
-                    ClipboardUtils.CopyToClipboard(text, new ClipboardUtils.FlowCopyMethod(_context));
-                    break;
-                case (int)ClipboardUtils.CopyMethod.Win32:
-                    ClipboardUtils.CopyToClipboard(text, new ClipboardUtils.Win32CopyMethod());
-                    break;
-                default:
-                    ClipboardUtils.CopyToClipboard(text, new ClipboardUtils.DotnetCopyMethod());
-                    break;
-            }
+                ClipboardUtils.ICopyMethod backend = _settings.CopyMethod switch
+                {
+                    (int)ClipboardUtils.CopyMethod.Flow => new ClipboardUtils.FlowCopyMethod(_context),
+                    (int)ClipboardUtils.CopyMethod.Dotnet => new ClipboardUtils.DotnetCopyMethod(),
+                    _ => new ClipboardUtils.Win32CopyMethod()
+                };
 
-            if (_settings.AutoPasteEnabled)
-            {
-                AutoPasteHelper.AutoPasteAsync(_context, _settings.AutoPasteMethod, _settings.PasteDelayMs, text,
-                    _settings.SendCtrlVMethod);
+                if (!ClipboardUtils.CopyToClipboard(text, backend)) return false;
+
+                if (_settings.AutoPasteEnabled)
+                    AutoPasteHelper.AutoPasteAsync(_context, _settings.AutoPasteMethod, _settings.PasteDelayMs, text,
+                        _settings.SendCtrlVMethod);
+
+                return true;
             }
+            catch (Exception ex)
+            {
+                return _reportCopyFailure(ex);
+            }
+        }
+
+        private bool _reportCopyFailure(Exception ex)
+        {
+            InnerLogger.Logger.Error("Snippets clipboard action failed", ex);
+            _context.API.ShowMsgError(_context.API.GetTranslation("snippets_plugin_error"),
+                _context.API.GetTranslation("snippets_plugin_copy_failed"));
+            return false;
         }
 
         private void VisibilityChangedEventHandler(object sender, VisibilityChangedEventArgs args)
         {
             if (!args.IsVisible)
             {
-                AutoPasteHelper.OnFlowHiddenSendCtrlV(_settings.PasteDelayMs);
+                AutoPasteHelper.OnFlowHiddenSendCtrlV(_settings.PasteDelayMs, _settings.SendCtrlVMethod);
             }
         }
 
@@ -261,7 +299,7 @@ namespace Flow.Launcher.Plugin.Snippets
             {
                 Title = _context.API.GetTranslation("snippets_plugin_manage_snippets"),
                 IcoPath = IconPath,
-                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} {query.Search}",
+                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} manage",
                 Action = _ =>
                 {
                     SettingWindow.Show(_context, _snippetManage);
@@ -276,7 +314,7 @@ namespace Flow.Launcher.Plugin.Snippets
             {
                 Title = _context.API.GetTranslation("snippets_plugin_add"),
                 IcoPath = IconPath,
-                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} {query.Search}",
+                AutoCompleteText = query == null ? "" : $"{query.ActionKeyword} add",
                 Action = _ =>
                 {
                     var w = new SnippetEditWindows(_context, _snippetManage)
@@ -338,8 +376,7 @@ namespace Flow.Launcher.Plugin.Snippets
                     IcoPath = IconPath,
                     Action = _ =>
                     {
-                        _copyToClipboard(sm.Name);
-                        return true;
+                        return _copyToClipboard(sm.Name);
                     },
                 });
 

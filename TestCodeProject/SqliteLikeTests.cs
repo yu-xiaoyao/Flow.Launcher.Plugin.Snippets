@@ -80,6 +80,12 @@ namespace TestCodeProject
                 Check(mode, "List(name: \"axb\")", manage.List(name: "axb").Select(s => s.Name), new[] { "axb" });
                 Check(mode, "List(name: \"100x\")", manage.List(name: "100x").Select(s => s.Name), new[] { "100x" });
 
+                manage.Add("old favorite", "favorite", favorites: true);
+                for (var i = 0; i < 21; i++) manage.Add($"ordinary {i}", "value");
+                Check(mode, "Favorites first before recent limit",
+                    manage.ListRecent(limit: 1, favoritesFirst: true).Select(s => s.Name),
+                    new[] { "old favorite" });
+
                 if (mode == KeywordMatchMode.Flow_FuzzySearch)
                 {
                     Check(mode, "自定义 like 被调用", likeCalls > 0 ? "yes" : "no", "yes");

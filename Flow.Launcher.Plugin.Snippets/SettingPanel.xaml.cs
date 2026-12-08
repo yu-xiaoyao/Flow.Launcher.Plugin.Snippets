@@ -44,6 +44,9 @@ public partial class SettingPanel : UserControl
             CbSearchFolderMode.Items.Add(_context.API.GetTranslation($"snippets_plugin_search_folder_mode_{i}"));
         CbSearchFolderMode.SelectedIndex = (int)_settings.SearchFolderMode;
 
+        CbAlwaysShowQuickActions.IsChecked = _settings.AlwaysShowQuickActions;
+        CbQuickActionsAtEnd.IsChecked = _settings.QuickActionsAtEnd;
+        CbQuickActionsAtEnd.IsEnabled = _settings.AlwaysShowQuickActions;
         CbDisplayFolder.IsChecked = _settings.DisplayFolder;
         if (_settings.DisplayFolder)
         {
@@ -66,8 +69,9 @@ public partial class SettingPanel : UserControl
         // ClipboardUtils.CopyMethod
         ComboBoxCopyMethod.Items.Add("0. Flow Launcher API");
         ComboBoxCopyMethod.Items.Add("1. Dotnet API");
-        ComboBoxCopyMethod.Items.Add("2. Win32 Native API");
-        ComboBoxCopyMethod.SelectedIndex = _settings.CopyMethod >= 3 ? 0 : _settings.CopyMethod;
+        ComboBoxCopyMethod.Items.Add("2. Win32 Native API (recommended)");
+        ComboBoxCopyMethod.SelectedIndex = Enum.IsDefined(typeof(ClipboardUtils.CopyMethod), _settings.CopyMethod)
+            ? _settings.CopyMethod : (int)ClipboardUtils.CopyMethod.Win32;
 
         // Auto Paste
         AutoPasteConfigPanel.IsEnabled = _settings.AutoPasteEnabled;
@@ -201,6 +205,25 @@ public partial class SettingPanel : UserControl
         }
     }
 
+
+    private void AlwaysShowQuickActions_OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox) return;
+        var enabled = checkBox.IsChecked == true;
+        CbQuickActionsAtEnd.IsEnabled = enabled;
+        if (_settings.AlwaysShowQuickActions == enabled) return;
+        _settings.AlwaysShowQuickActions = enabled;
+        _context.API.SavePluginSettings();
+    }
+
+    private void QuickActionsAtEnd_OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox checkBox) return;
+        var enabled = checkBox.IsChecked == true;
+        if (_settings.QuickActionsAtEnd == enabled) return;
+        _settings.QuickActionsAtEnd = enabled;
+        _context.API.SavePluginSettings();
+    }
 
     private void DisplayFolder_Checked(object sender, RoutedEventArgs e)
     {

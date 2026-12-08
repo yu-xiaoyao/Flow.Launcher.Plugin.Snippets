@@ -90,9 +90,11 @@ namespace TestCodeProject
         }
 
         public List<SnippetModel> ListRecent(string name = null, string value = null, string folderName = null,
-            int limit = 20)
+            int limit = 20, bool favoritesFirst = false)
         {
-            return List(name, value, null, null, folderName).Take(limit).ToList();
+            var results = List(name, value, null, null, folderName);
+            return (favoritesFirst ? results.OrderByDescending(s => s.Faviorites) : results.AsEnumerable())
+                .Take(limit).ToList();
         }
 
         public List<SnippetModel> ListNoFolder(string name = null, string value = null)

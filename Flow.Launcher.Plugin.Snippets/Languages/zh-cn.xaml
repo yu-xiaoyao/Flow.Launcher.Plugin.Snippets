@@ -82,6 +82,7 @@
     <system:String x:Key="snippets_plugin_auto_paste_delay_ms">自动粘贴延迟(毫秒)</system:String>
     <system:String x:Key="snippets_plugin_auto_paste_method">自动粘贴方法</system:String>
     <system:String x:Key="snippets_plugin_copy_method">复制方法</system:String>
+    <system:String x:Key="snippets_plugin_copy_failed">无法将片段复制到剪贴板，请重试。</system:String>
     
     <system:String x:Key="snippets_plugin_keyword_match_mode">关键词匹配模式</system:String>
     <system:String x:Key="snippets_plugin_keyword_like">连续匹配(Like)</system:String>
@@ -90,6 +91,8 @@
     <system:String x:Key="snippets_plugin_search_folder_mode">搜索文件夹模式</system:String>
     <system:String x:Key="snippets_plugin_result_folder">结果显示文件夹名称</system:String>
     <system:String x:Key="snippets_plugin_result_folder_icon">结果显示文件夹图标</system:String>
+    <system:String x:Key="snippets_plugin_always_show_quick_actions">始终在初始列表中显示管理和新增片段</system:String>
+    <system:String x:Key="snippets_plugin_quick_actions_at_end">将快捷操作显示在列表末尾（收藏优先）</system:String>
     <system:String x:Key="snippets_plugin_search_folder_mode_0">禁用文件夹参数(:f)</system:String>
     <system:String x:Key="snippets_plugin_search_folder_mode_1">自动文件夹参数(:f)</system:String>
     <system:String x:Key="snippets_plugin_search_folder_mode_2">起始文件夹参数(:f)</system:String>
