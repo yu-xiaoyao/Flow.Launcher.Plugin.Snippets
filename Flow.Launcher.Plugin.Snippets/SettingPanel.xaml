@@ -65,6 +65,30 @@
                 </Button>
             </StackPanel>
 
+            <StackPanel Margin="0,10,0,0">
+                <TextBlock Margin="0,0,0,4" Style="{StaticResource DescriptionTextStyle}"
+                           Text="{DynamicResource snippets_plugin_markdown_import_description}" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Click="ButtonImportMarkdownFile_OnClick" Margin="0,0,6,0" Padding="12,4"
+                            Content="{DynamicResource snippets_plugin_import_markdown_file}" />
+                    <Button Click="ButtonImportMarkdownDirectory_OnClick" Padding="12,4"
+                            Content="{DynamicResource snippets_plugin_import_markdown_directory}" />
+                </StackPanel>
+                <StackPanel Name="MarkdownImportOptionsPanel" Visibility="Collapsed" Margin="0,8,0,0">
+                    <TextBlock Name="TbMarkdownSourcePath" Margin="0,0,0,6" MaxWidth="650"
+                               Style="{StaticResource DescriptionTextStyle}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Margin="0,0,8,0" VerticalAlignment="Center"
+                                   Style="{StaticResource SettingLabelStyle}"
+                                   Text="{DynamicResource snippets_plugin_markdown_destination_folder}" />
+                        <ComboBox Name="CbMarkdownDestinationFolder" Width="240" Margin="0,0,8,0"
+                                  DisplayMemberPath="DisplayName" />
+                        <Button Name="ButtonStartMarkdownImport" Click="ButtonStartMarkdownImport_OnClick" Padding="12,4"
+                                Content="{DynamicResource snippets_plugin_start_markdown_import}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+
             <!-- 危险操作:与常规操作分隔开 -->
             <Border Height="1" Background="{DynamicResource Color06B}" Margin="0,8" />
 

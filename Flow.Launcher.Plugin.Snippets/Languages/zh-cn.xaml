@@ -106,5 +106,15 @@
     <system:String x:Key="snippets_plugin_send_ctrl_v_method">模拟 Ctrl+V 方式</system:String>
     <system:String x:Key="snippets_plugin_danger_hint">危险操作:</system:String>
     <system:String x:Key="snippets_plugin_copy_name">复制名称</system:String>
+    <system:String x:Key="snippets_plugin_markdown_destination_folder">导入到文件夹</system:String>
+    <system:String x:Key="snippets_plugin_markdown_destination_unfiled">未分类（不放入文件夹）</system:String>
+    <system:String x:Key="snippets_plugin_markdown_import_description">先选择一个 Markdown 文件或目录，再选择导入目标并开始导入。目录会递归导入其中的 .md 文件；同一目标中的同名项会跳过。</system:String>
+    <system:String x:Key="snippets_plugin_import_markdown_file">选择 Markdown 文件</system:String>
+    <system:String x:Key="snippets_plugin_import_markdown_directory">选择 Markdown 目录</system:String>
+    <system:String x:Key="snippets_plugin_start_markdown_import">开始导入</system:String>
+    <system:String x:Key="snippets_plugin_select_markdown_file">选择 Markdown 文件</system:String>
+    <system:String x:Key="snippets_plugin_select_markdown_directory">选择 Markdown 目录</system:String>
+    <system:String x:Key="snippets_plugin_markdown_import_title">Markdown 导入完成</system:String>
+    <system:String x:Key="snippets_plugin_markdown_import_summary">导入 {0} 条，跳过 {1} 条，空文件 {2} 个，失败 {3} 个。</system:String>
 
 </ResourceDictionary>

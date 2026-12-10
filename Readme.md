@@ -1,6 +1,8 @@
 Flow.Launcher.Plugin.Snippets
 ==================
 
+简体中文版说明：[Readme_zh.md](Readme_zh.md)。
+
 A snippets plugin for the [Flow launcher](https://github.com/Flow-Launcher/Flow.Launcher).
 
 ## Usage
@@ -12,9 +14,19 @@ A snippets plugin for the [Flow launcher](https://github.com/Flow-Launcher/Flow.
 ## Features
 
 - Search and manage snippets by name or folder name
-- Support add to Snippet 
+- Support add to Snippet
 - Auto-paste functionality (optional)
 - **Dynamic variables** for date and time (e.g., `{{date}}`, `{{time}}`, `{{timestamp}}`)
+
+## Markdown Import
+
+Open the Snippets settings and choose a Markdown file or directory. After selecting a source, choose a destination and click **Start import**.
+
+- A single file defaults to **Unfiled**.
+- A directory defaults to a Snippets folder with the same name as the selected directory. The folder is created when the import starts if it does not exist.
+- The destination dropdown also includes **Unfiled** and existing Snippets folders.
+- Directory imports include nested `.md` files. Existing snippet names in the selected destination are skipped.
+- Only YAML frontmatter at the start of a file is removed. The source Markdown files are not modified.
 
 ### Compatibility
 > Auto Upgrade and move data. 2.3.x -> 3.0.0
@@ -157,8 +169,6 @@ A snippets plugin for the [Flow launcher](https://github.com/Flow-Launcher/Flow.
 4. **Backup filename**: `backup_{{timestamp}}.zip` → `backup_1770700117.zip`
 
 For custom formats, you can use any valid [.NET date and time format string](https://docs.microsoft.com/en-us/dotnet/standard/base-types/custom-date-and-time-format-strings).
-
-#### 
 
 ### Snapshots
 
